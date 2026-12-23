@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+database/tracker.db
+database/tracker.db-*
+.env
+.DS_Store
