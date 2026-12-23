@@ -4,8 +4,6 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from main import create_app
 
-
-
 class APITest(unittest.TestCase):
     def test_application_lifecycle(self):
         with tempfile.TemporaryDirectory() as tmp:
