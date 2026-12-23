@@ -16,6 +16,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
+
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB = ROOT / "database" / "tracker.db"
 STATUS = Literal["Saved", "Applied", "Assessment", "Interview", "Offer", "Rejected", "Withdrawn"]
