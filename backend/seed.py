@@ -5,6 +5,8 @@ import sqlite3
 from pathlib import Path
 from main import ROOT, DEFAULT_DB, initialize
 
+
+
 def seed(path: Path):
     initialize(path)
     with sqlite3.connect(path) as conn:
