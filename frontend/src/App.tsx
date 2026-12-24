@@ -159,44 +159,50 @@ function CalendarPage() {
     )
       .then(setEvents)
       .catch((error) => {
-
         if (error.name !== "AbortError") {
           setError(error.message);
         }
-
       })
       .finally(() => {
-
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-
       });
 
     return () => controller.abort();
 
   }, []);
 
+  const today = dateKey(new Date());
+
   const year = month.getFullYear();
 
   const monthNumber = month.getMonth();
 
   const firstDay = new Date(
-    year, monthNumber, 1
+    year,
+    monthNumber,
+    1
   ).getDay();
 
-  const daysInMonth = new Date(
-    year, monthNumber + 1, 0
-  ).getDate();
+  const calendarDays = Array.from(
+    { length: 42 },
+    (_, index) =>
+      new Date(
+        year,
+        monthNumber,
+        index - firstDay + 1
+      )
+  );
 
-  const monthEvents = events.filter(
-    (event) => event.date.startsWith(
+  const monthEvents = events.filter((event) =>
+    event.date.startsWith(
       dateKey(month).slice(0, 7)
     )
   );
 
   const visibleEvents = selected
-    ? monthEvents.filter(
+    ? events.filter(
         (event) => event.date === selected
       )
     : monthEvents;
@@ -204,23 +210,44 @@ function CalendarPage() {
   function changeMonth(direction: number) {
 
     setMonth(
-      new Date(year, monthNumber + direction, 1)
+      new Date(
+        year,
+        monthNumber + direction,
+        1
+      )
     );
 
     setSelected("");
   }
 
+  function selectDate(day: Date) {
+
+    if (day.getMonth() !== monthNumber) {
+
+      setMonth(
+        new Date(
+          day.getFullYear(),
+          day.getMonth(),
+          1
+        )
+      );
+    }
+
+    setSelected(dateKey(day));
+  }
+
   return (
 
-    <main className="calendar-page">
+    <main className="professional-calendar">
 
       <div className="intro">
-
         <div>
           <h1>Interview Calendar</h1>
-          <p>Manage interviews and recruiter follow-ups.</p>
-        </div>
 
+          <p>
+            Organize your interviews and follow-ups.
+          </p>
+        </div>
       </div>
 
       {error && (
@@ -229,69 +256,66 @@ function CalendarPage() {
         </div>
       )}
 
-      <div className="metrics">
+      <div className="pro-calendar-stats">
 
-        <div className="metric">
-
+        <div className="panel">
           <span>Interviews this month</span>
 
-          <strong>
+          <h1>
             {monthEvents.filter(
               (event) => event.type === "Interview"
             ).length}
-          </strong>
-
+          </h1>
         </div>
 
-        <div className="metric">
-
+        <div className="panel">
           <span>Follow-ups this month</span>
 
-          <strong>
+          <h1>
             {monthEvents.filter(
               (event) => event.type === "Follow-up"
             ).length}
-          </strong>
-
+          </h1>
         </div>
 
       </div>
 
-      <section className="panel">
+      <section className="pro-calendar-panel">
 
-        <div className="calendar-header">
+        <div className="pro-calendar-header">
 
           <h2>
+
             {month.toLocaleDateString("en-US", {
               month: "long",
               year: "numeric",
             })}
+
           </h2>
 
-          <div className="calendar-controls">
+          <div className="pro-calendar-controls">
 
             <button
-              className="button secondary"
+              aria-label="Previous month"
               onClick={() => changeMonth(-1)}
             >
-              Previous
+              ‹
             </button>
 
             <button
-              className="button secondary"
               onClick={() => {
 
-                const today = new Date();
+                const now = new Date();
 
                 setMonth(
                   new Date(
-                    today.getFullYear(),
-                    today.getMonth(),
+                    now.getFullYear(),
+                    now.getMonth(),
                     1
                   )
                 );
 
-                setSelected(dateKey(today));
+                setSelected(dateKey(now));
 
               }}
             >
@@ -299,120 +323,153 @@ function CalendarPage() {
             </button>
 
             <button
-              className="button secondary"
+              aria-label="Next month"
               onClick={() => changeMonth(1)}
             >
-              Next
+              ›
             </button>
 
           </div>
 
         </div>
 
-        <div className="calendar-grid">
+        <div className="pro-calendar-grid">
 
           {[
-            "Sun", "Mon", "Tue", "Wed",
-            "Thu", "Fri", "Sat"
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday"
           ].map((day) => (
 
             <div
+              className="pro-weekday"
               key={day}
-              className="calendar-weekday"
             >
-              {day}
+              {day.slice(0, 3)}
             </div>
 
           ))}
 
-          {Array.from(
-            { length: firstDay },
-            (_, index) => (
-              <div
-                key={"empty-" + index}
-                className="calendar-blank"
-              />
-            )
-          )}
+          {calendarDays.map((day) => {
 
-          {Array.from(
-            { length: daysInMonth },
-            (_, index) => {
+            const key = dateKey(day);
 
-              const day = index + 1;
+            const dayEvents = events.filter(
+              (event) => event.date === key
+            );
 
-              const date = dateKey(
-                new Date(year, monthNumber, day)
-              );
+            const classes = [
+              "pro-day",
+              day.getMonth() !== monthNumber
+                ? "outside-month"
+                : "",
+              key === today ? "today" : "",
+              key === selected ? "selected" : ""
+            ].join(" ");
 
-              const dayEvents = monthEvents.filter(
-                (event) => event.date === date
-              );
+            return (
 
-              return (
+              <button
+                key={key}
+                className={classes}
+                onClick={() => selectDate(day)}
+                aria-pressed={key === selected}
+                aria-label={
+                  key + ", " + dayEvents.length + " events"
+                }
+              >
 
-                <button
-                  key={date}
-                  className={
-                    "calendar-day " +
-                    (selected === date ? "selected" : "")
-                  }
-                  aria-pressed={selected === date}
-                  aria-label={
-                    date + ": " + dayEvents.length + " events"
-                  }
-                  onClick={() =>
-                    setSelected(
-                      selected === date ? "" : date
-                    )
-                  }
-                >
+                <span className="pro-day-number">
+                  {day.getDate()}
+                </span>
 
-                  <strong>{day}</strong>
+                <div className="pro-day-events">
 
-                  {dayEvents.some(
-                    (event) => event.type === "Interview"
-                  ) && (
-                    <span className="calendar-tag interview">
-                      Interview
+                  {dayEvents.slice(0, 2).map((event) => (
+
+                    <span
+                      key={
+                        event.application_id +
+                        event.type
+                      }
+                      className={
+                        event.type === "Interview"
+                          ? "pro-event interview-event"
+                          : "pro-event followup-event"
+                      }
+                    >
+                      {event.company}
                     </span>
+
+                  ))}
+
+                  {dayEvents.length > 2 && (
+
+                    <span className="pro-more-events">
+                      +{dayEvents.length - 2} more
+                    </span>
+
                   )}
 
-                  {dayEvents.some(
-                    (event) => event.type === "Follow-up"
-                  ) && (
-                    <span className="calendar-tag followup">
-                      Follow-up
-                    </span>
-                  )}
+                </div>
 
-                </button>
+              </button>
 
-              );
-            }
-          )}
+            );
+          })}
+
+        </div>
+
+        <div className="pro-calendar-legend">
+
+          <span>
+            <i className="interview-dot" />
+            Interview
+          </span>
+
+          <span>
+            <i className="followup-dot" />
+            Follow-up
+          </span>
 
         </div>
 
       </section>
 
-      <section className="panel calendar-event-list">
 
-        <div className="calendar-header">
+      {/* Selected date schedule */}
+
+      <section className="panel pro-agenda">
+
+        <div className="pro-calendar-header">
 
           <h2>
+
             {selected
-              ? "Schedule: " + selected
-              : "This month's schedule"}
+              ? new Date(
+                  selected + "T00:00:00"
+                ).toLocaleDateString("en-US", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric"
+                })
+              : "Monthly Schedule"}
+
           </h2>
 
           {selected && (
+
             <button
-              className="text-button"
+              className="button secondary"
               onClick={() => setSelected("")}
             >
-              Show all dates
+              View all
             </button>
+
           )}
 
         </div>
@@ -420,8 +477,12 @@ function CalendarPage() {
         {visibleEvents.map((event) => (
 
           <div
-            className="calendar-event"
-            key={event.application_id + "-" + event.type}
+            className="pro-agenda-item"
+            key={
+              event.application_id +
+              "-" +
+              event.type
+            }
           >
 
             <div>
@@ -444,10 +505,9 @@ function CalendarPage() {
 
             <span
               className={
-                "calendar-tag " +
-                (event.type === "Interview"
-                  ? "interview"
-                  : "followup")
+                event.type === "Interview"
+                  ? "pro-event interview-event"
+                  : "pro-event followup-event"
               }
             >
               {event.type}
@@ -459,13 +519,13 @@ function CalendarPage() {
 
         {visibleEvents.length === 0 && (
 
-          <p className="empty">
+          <div className="empty">
 
             {loading
               ? "Loading schedule..."
-              : "Nothing scheduled. Add dates in Application Files."}
+              : "No events scheduled."}
 
-          </p>
+          </div>
 
         )}
 
