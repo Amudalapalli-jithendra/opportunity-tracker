@@ -976,3 +976,137 @@ td strong {
     padding: 10px 12px;
   }
 }
+
+
+/* Recruiter Management Page */
+
+.recruiters-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.recruiter-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.recruiter-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 16px;
+  background: white;
+}
+
+.recruiter-card > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recruiter-card strong {
+  font-size: 15px;
+  color: #142438;
+}
+
+.recruiter-card p {
+  margin-top: 5px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.recruiter-card a {
+  display: inline-block;
+  margin-top: 5px;
+}
+
+.recruiter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+
+/* Dashboard Reminders */
+
+.reminders-panel {
+  margin-bottom: 18px;
+}
+
+.reminders-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.reminder-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.reminder-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reminder-row strong {
+  font-size: 14px;
+}
+
+.reminder-row p {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 3px;
+}
+
+.reminder-badge {
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reminder-badge.interview {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.reminder-badge.followup {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.reminder-badge.overdue {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+
+/* Mobile Layout */
+
+@media (max-width: 600px) {
+
+  .recruiter-card {
+    flex-direction: column;
+  }
+
+  .recruiters-page {
+    padding: 18px 12px;
+  }
+
+  .reminder-row {
+    align-items: flex-start;
+  }
+}

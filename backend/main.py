@@ -17,6 +17,9 @@ from pydantic import BaseModel, Field, field_validator
 
 from application_files import create_files_router
 from productivity import prevent_duplicate, create_calendar_router
+from recruiters import create_recruiters_router
+
+
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -617,7 +620,15 @@ def create_app(db_path: Path | None = None):
     # Register Calendar APIs
 
     api.include_router(
+        create_files_router(connection, get_one)
+    )
+
+    api.include_router(
         create_calendar_router(connection)
+    )
+
+    api.include_router(
+        create_recruiters_router(connection, get_one)
     )
 
     return api

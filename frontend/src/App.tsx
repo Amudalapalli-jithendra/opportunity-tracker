@@ -6,6 +6,9 @@ import {
 } from "react";
 
 import DetailsPage from "../DetailsPage";
+import RecruitersPage, {
+  UpcomingReminders
+} from "./RecruitersPage";
 
 
 // Types and constants
@@ -22,7 +25,11 @@ const STAGES = [
 
 type Stage = (typeof STAGES)[number];
 
-type Page = "dashboard" | "files" | "calendar";
+type Page =
+  | "dashboard"
+  | "files"
+  | "calendar"
+  | "recruiters";
 
 const STATES =
   "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" ");
@@ -924,6 +931,16 @@ function App() {
           >
             Interview Calendar
           </button>
+          <button
+            className={
+               currentPage === "recruiters"
+                 ? "button primary"
+                 : "button secondary"
+            }
+            onClick={() => setCurrentPage("recruiters")}
+            >
+            Recruiters
+         </button>
 
         </nav>
 
@@ -940,16 +957,13 @@ function App() {
       {/* Page Navigation */}
 
       {currentPage === "files" ? (
-
-        <DetailsPage />
-
-      ) : currentPage === "calendar" ? (
-
-        <CalendarPage />
-
-      ) : (
-
-        <main>
+  <DetailsPage />
+) : currentPage === "calendar" ? (
+  <CalendarPage />
+) : currentPage === "recruiters" ? (
+  <RecruitersPage />
+) : (
+  <main>
 
           <div className="intro">
 
@@ -1001,6 +1015,10 @@ function App() {
 
 
           {/* Dashboard Metrics */}
+          <UpcomingReminders
+  refresh={refresh}
+  onOpenCalendar={() => setCurrentPage("calendar")}
+/>
 
           <div className="metrics">
 
