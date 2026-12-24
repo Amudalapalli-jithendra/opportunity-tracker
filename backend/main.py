@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
+from application_files import create_files_router
 
 
 
@@ -181,6 +182,14 @@ def create_app(db_path: Path | None = None):
             writer.writerow([("'" + str(row[f]) if str(row[f]).startswith(("=", "+", "-", "@", "\t", "\r")) else row[f]) for f in fields])
         return StreamingResponse(iter([output.getvalue()]), media_type="text/csv",
                                  headers={"Content-Disposition": "attachment; filename=applications.csv"})
+
+        api.include_router(
+        create_files_router(connection, get_one)
+    )
+
+    api.include_router(
+        create_files_router(connection, get_one)
+    )
 
     return api
 
