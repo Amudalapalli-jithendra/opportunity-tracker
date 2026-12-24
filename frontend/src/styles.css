@@ -70,3 +70,284 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Professional Interview Calendar */
+
+.professional-calendar {
+  max-width: 1250px;
+  margin: 0 auto;
+  padding: 30px 24px;
+}
+
+.pro-calendar-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.pro-calendar-stats span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.pro-calendar-stats h1 {
+  margin-top: 10px;
+  font-size: 32px;
+}
+
+.pro-calendar-panel {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 24px;
+  box-shadow: 0 3px 12px #00000006;
+}
+
+.pro-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  flex-wrap: wrap;
+}
+
+.pro-calendar-header h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.pro-calendar-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.pro-calendar-controls button {
+  background: white;
+  border: 1px solid #dce2ea;
+  border-radius: 7px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.pro-calendar-controls button:hover {
+  background: #f1f5f9;
+}
+
+/* Exactly seven weekday columns */
+
+.pro-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: #e2e8f0;
+  gap: 1px;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.pro-weekday {
+  background: #f8fafc;
+  color: #64748b;
+  text-align: center;
+  padding: 14px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pro-day {
+  min-height: 110px;
+  min-width: 0;
+  background: white;
+  border: none;
+  border-radius: 0;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+}
+
+.pro-day:hover {
+  background: #f1f7f5;
+}
+
+.pro-day.outside-month {
+  background: #f8fafc;
+  color: #b1bbc8;
+}
+
+.pro-day.outside-month .pro-day-number {
+  color: #b1bbc8;
+}
+
+.pro-day.selected {
+  background: #e8f5f0;
+  box-shadow: inset 0 0 0 2px #176b65;
+}
+
+.pro-day-number {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: #334155;
+  font-size: 13px;
+}
+
+.pro-day.today .pro-day-number {
+  color: white;
+  background: #176b65;
+  border-radius: 50%;
+}
+
+/* Calendar Events */
+
+.pro-day-events {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pro-event {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.interview-event {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.followup-event {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pro-more-events {
+  font-size: 10px;
+  color: #64748b;
+}
+
+/* Calendar Legend */
+
+.pro-calendar-legend {
+  display: flex;
+  gap: 24px;
+  padding: 16px 20px;
+}
+
+.pro-calendar-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.interview-dot,
+.followup-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.interview-dot {
+  background: #7c3aed;
+}
+
+.followup-dot {
+  background: #d97706;
+}
+
+/* Daily Schedule */
+
+.pro-agenda {
+  padding: 0 20px 20px;
+}
+
+.pro-agenda .pro-calendar-header {
+  padding: 20px 0;
+}
+
+.pro-agenda-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.pro-agenda-item p {
+  margin-top: 5px;
+  color: #64748b;
+}
+
+.pro-agenda-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Mobile Layout */
+
+@media (max-width: 600px) {
+
+  .professional-calendar {
+    padding: 16px 10px;
+  }
+
+  .pro-day {
+    min-height: 65px;
+    padding: 4px;
+  }
+
+  .pro-day-number {
+    width: 24px;
+    height: 24px;
+  }
+
+  .pro-event {
+    font-size: 10px;
+    padding: 4px;
+  }
+
+  .pro-day .pro-event {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    font-size: 0;
+    padding: 0;
+  }
+
+  .pro-day .interview-event {
+    background: #7c3aed;
+  }
+
+  .pro-day .followup-event {
+    background: #d97706;
+  }
+
+  .pro-calendar-header h2 {
+    font-size: 16px;
+  }
+
+  .pro-calendar-legend {
+    gap: 12px;
+  }
+}
