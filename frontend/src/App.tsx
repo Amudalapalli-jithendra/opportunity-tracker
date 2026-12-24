@@ -7,6 +7,9 @@ import {
 
 import DetailsPage from "../DetailsPage";
 
+
+// Types and constants
+
 const STAGES = [
   "Saved",
   "Applied",
@@ -19,10 +22,10 @@ const STAGES = [
 
 type Stage = (typeof STAGES)[number];
 
+type Page = "dashboard" | "files" | "calendar";
+
 const STATES =
-  "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(
-    " "
-  );
+  "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" ");
 
 type Entry = {
   company: string;
@@ -57,6 +60,15 @@ type History = {
   changed_at: string;
 };
 
+type CalendarEvent = {
+  application_id: number;
+  company: string;
+  job_title: string;
+  type: "Interview" | "Follow-up";
+  date: string;
+  time: string;
+};
+
 const blank: Entry = {
   company: "",
   job_title: "",
@@ -78,13 +90,18 @@ const colors: Record<Stage, string> = {
   Withdrawn: "#8d8c92",
 };
 
+
+// API Request Function
+
 async function request<T>(
   url: string,
   options?: RequestInit
 ): Promise<T> {
+
   const response = await fetch(url, options);
 
   if (!response.ok) {
+
     const body = await response.json().catch(() => ({}));
 
     throw new Error(
@@ -101,37 +118,400 @@ async function request<T>(
   ) as T;
 }
 
-function App() {
-  const [currentPage, setCurrentPage] = useState(
-    "dashboard"
+
+// Format date
+
+function dateKey(date: Date) {
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+
+// Calendar Page
+
+function CalendarPage() {
+
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+
+  const [month, setMonth] = useState(
+    () => new Date(
+      new Date().getFullYear(),
+      new Date().getMonth(),
+      1
+    )
   );
 
-  const [items, setItems] = useState<Application[]>([]);
-  const [summary, setSummary] = useState<Summary | null>(
-    null
+  const [selected, setSelected] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+
+    const controller = new AbortController();
+
+    request<CalendarEvent[]>(
+      "/api/calendar",
+      { signal: controller.signal }
+    )
+      .then(setEvents)
+      .catch((error) => {
+
+        if (error.name !== "AbortError") {
+          setError(error.message);
+        }
+
+      })
+      .finally(() => {
+
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+
+      });
+
+    return () => controller.abort();
+
+  }, []);
+
+  const year = month.getFullYear();
+
+  const monthNumber = month.getMonth();
+
+  const firstDay = new Date(
+    year, monthNumber, 1
+  ).getDay();
+
+  const daysInMonth = new Date(
+    year, monthNumber + 1, 0
+  ).getDate();
+
+  const monthEvents = events.filter(
+    (event) => event.date.startsWith(
+      dateKey(month).slice(0, 7)
+    )
   );
+
+  const visibleEvents = selected
+    ? monthEvents.filter(
+        (event) => event.date === selected
+      )
+    : monthEvents;
+
+  function changeMonth(direction: number) {
+
+    setMonth(
+      new Date(year, monthNumber + direction, 1)
+    );
+
+    setSelected("");
+  }
+
+  return (
+
+    <main className="calendar-page">
+
+      <div className="intro">
+
+        <div>
+          <h1>Interview Calendar</h1>
+          <p>Manage interviews and recruiter follow-ups.</p>
+        </div>
+
+      </div>
+
+      {error && (
+        <div className="alert" role="alert">
+          {error}
+        </div>
+      )}
+
+      <div className="metrics">
+
+        <div className="metric">
+
+          <span>Interviews this month</span>
+
+          <strong>
+            {monthEvents.filter(
+              (event) => event.type === "Interview"
+            ).length}
+          </strong>
+
+        </div>
+
+        <div className="metric">
+
+          <span>Follow-ups this month</span>
+
+          <strong>
+            {monthEvents.filter(
+              (event) => event.type === "Follow-up"
+            ).length}
+          </strong>
+
+        </div>
+
+      </div>
+
+      <section className="panel">
+
+        <div className="calendar-header">
+
+          <h2>
+            {month.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
+          </h2>
+
+          <div className="calendar-controls">
+
+            <button
+              className="button secondary"
+              onClick={() => changeMonth(-1)}
+            >
+              Previous
+            </button>
+
+            <button
+              className="button secondary"
+              onClick={() => {
+
+                const today = new Date();
+
+                setMonth(
+                  new Date(
+                    today.getFullYear(),
+                    today.getMonth(),
+                    1
+                  )
+                );
+
+                setSelected(dateKey(today));
+
+              }}
+            >
+              Today
+            </button>
+
+            <button
+              className="button secondary"
+              onClick={() => changeMonth(1)}
+            >
+              Next
+            </button>
+
+          </div>
+
+        </div>
+
+        <div className="calendar-grid">
+
+          {[
+            "Sun", "Mon", "Tue", "Wed",
+            "Thu", "Fri", "Sat"
+          ].map((day) => (
+
+            <div
+              key={day}
+              className="calendar-weekday"
+            >
+              {day}
+            </div>
+
+          ))}
+
+          {Array.from(
+            { length: firstDay },
+            (_, index) => (
+              <div
+                key={"empty-" + index}
+                className="calendar-blank"
+              />
+            )
+          )}
+
+          {Array.from(
+            { length: daysInMonth },
+            (_, index) => {
+
+              const day = index + 1;
+
+              const date = dateKey(
+                new Date(year, monthNumber, day)
+              );
+
+              const dayEvents = monthEvents.filter(
+                (event) => event.date === date
+              );
+
+              return (
+
+                <button
+                  key={date}
+                  className={
+                    "calendar-day " +
+                    (selected === date ? "selected" : "")
+                  }
+                  aria-pressed={selected === date}
+                  aria-label={
+                    date + ": " + dayEvents.length + " events"
+                  }
+                  onClick={() =>
+                    setSelected(
+                      selected === date ? "" : date
+                    )
+                  }
+                >
+
+                  <strong>{day}</strong>
+
+                  {dayEvents.some(
+                    (event) => event.type === "Interview"
+                  ) && (
+                    <span className="calendar-tag interview">
+                      Interview
+                    </span>
+                  )}
+
+                  {dayEvents.some(
+                    (event) => event.type === "Follow-up"
+                  ) && (
+                    <span className="calendar-tag followup">
+                      Follow-up
+                    </span>
+                  )}
+
+                </button>
+
+              );
+            }
+          )}
+
+        </div>
+
+      </section>
+
+      <section className="panel calendar-event-list">
+
+        <div className="calendar-header">
+
+          <h2>
+            {selected
+              ? "Schedule: " + selected
+              : "This month's schedule"}
+          </h2>
+
+          {selected && (
+            <button
+              className="text-button"
+              onClick={() => setSelected("")}
+            >
+              Show all dates
+            </button>
+          )}
+
+        </div>
+
+        {visibleEvents.map((event) => (
+
+          <div
+            className="calendar-event"
+            key={event.application_id + "-" + event.type}
+          >
+
+            <div>
+
+              <strong>{event.company}</strong>
+
+              <p>{event.job_title}</p>
+
+              <span className="sub">
+
+                {event.date}
+
+                {event.time
+                  ? " · " + event.time + " (local time)"
+                  : ""}
+
+              </span>
+
+            </div>
+
+            <span
+              className={
+                "calendar-tag " +
+                (event.type === "Interview"
+                  ? "interview"
+                  : "followup")
+              }
+            >
+              {event.type}
+            </span>
+
+          </div>
+
+        ))}
+
+        {visibleEvents.length === 0 && (
+
+          <p className="empty">
+
+            {loading
+              ? "Loading schedule..."
+              : "Nothing scheduled. Add dates in Application Files."}
+
+          </p>
+
+        )}
+
+      </section>
+
+    </main>
+  );
+}
+
+
+// Main Application
+
+function App() {
+
+  const [currentPage, setCurrentPage] =
+    useState<Page>("dashboard");
+
+  const [items, setItems] = useState<Application[]>([]);
+
+  const [summary, setSummary] =
+    useState<Summary | null>(null);
 
   const [search, setSearch] = useState("");
 
-  const [status, setStatus] = useState<Stage | "">("");
+  const [status, setStatus] =
+    useState<Stage | "">("");
 
   const [state, setState] = useState("");
 
-  const [sort, setSort] = useState<
-    "recent" | "company" | "date"
-  >("recent");
+  const [sort, setSort] =
+    useState<"recent" | "company" | "date">("recent");
 
   const [refresh, setRefresh] = useState(0);
+
   const [loading, setLoading] = useState(true);
+
   const [error, setError] = useState("");
 
-  const [form, setForm] = useState<Entry | null>(null);
+  const [form, setForm] =
+    useState<Entry | null>(null);
 
-  const [editing, setEditing] = useState<number | null>(
-    null
-  );
+  const [editing, setEditing] =
+    useState<number | null>(null);
 
   const [saving, setSaving] = useState(false);
+
   const [formError, setFormError] = useState("");
 
   const [timeline, setTimeline] = useState<{
@@ -139,19 +519,22 @@ function App() {
     entries: History[];
   } | null>(null);
 
-  const [deleting, setDeleting] = useState<number | null>(
-    null
-  );
+  const [deleting, setDeleting] =
+    useState<number | null>(null);
 
   const [notice, setNotice] = useState("");
+
   const [page, setPage] = useState(1);
 
   const pageSize = 12;
 
-  // Fetch applications and dashboard summary
+
+  // Load application data
 
   useEffect(() => {
+
     const abort = new AbortController();
+
     const params = new URLSearchParams();
 
     if (search.trim()) {
@@ -169,63 +552,84 @@ function App() {
     setLoading(true);
 
     const timer = window.setTimeout(() => {
+
       Promise.all([
+
         request<Application[]>(
           "/api/applications?" + params,
           { signal: abort.signal }
         ),
 
-        request<Summary>("/api/summary", {
-          signal: abort.signal,
-        }),
+        request<Summary>(
+          "/api/summary",
+          { signal: abort.signal }
+        ),
+
       ])
         .then(([applications, summaryData]) => {
+
           setItems(applications);
           setSummary(summaryData);
           setError("");
+
         })
         .catch((error: Error) => {
+
           if (error.name !== "AbortError") {
             setError(error.message);
           }
+
         })
         .finally(() => {
+
           if (!abort.signal.aborted) {
             setLoading(false);
           }
+
         });
+
     }, 150);
 
     return () => {
       window.clearTimeout(timer);
       abort.abort();
     };
-  }, [search, status, state, refresh]);
+
+  }, [search, status, state, refresh, currentPage]);
+
 
   // Sort applications
 
   const sorted = useMemo(() => {
+
     const copy = [...items];
 
     if (sort === "company") {
+
       copy.sort((a, b) =>
         a.company.localeCompare(b.company)
       );
+
     }
 
     if (sort === "date") {
+
       copy.sort((a, b) =>
         (b.applied_date || "").localeCompare(
           a.applied_date || ""
         )
       );
+
     }
 
     return copy;
+
   }, [items, sort]);
 
   useEffect(() => {
+
     setPage(1);
+
   }, [search, status, state, sort, refresh]);
 
   const pages = Math.max(
@@ -238,20 +642,26 @@ function App() {
     page * pageSize
   );
 
-  // Open Add or Edit application form
+
+  // Open application form
 
   function openForm(item?: Application) {
+
     setEditing(item?.id ?? null);
 
-    setForm(item ? { ...item } : { ...blank });
+    setForm(
+      item ? { ...item } : { ...blank }
+    );
 
     setFormError("");
     setNotice("");
   }
 
+
   // Save application
 
   async function submit(e: FormEvent) {
+
     e.preventDefault();
 
     if (!form) return;
@@ -260,10 +670,13 @@ function App() {
     setFormError("");
 
     try {
+
       await request<Application>(
+
         editing === null
           ? "/api/applications"
           : "/api/applications/" + editing,
+
         {
           method: editing === null ? "POST" : "PUT",
 
@@ -273,6 +686,7 @@ function App() {
 
           body: JSON.stringify(form),
         }
+
       );
 
       setNotice(
@@ -282,60 +696,84 @@ function App() {
       );
 
       setForm(null);
+
       setRefresh((n) => n + 1);
+
     } catch (error) {
+
       setFormError((error as Error).message);
+
     } finally {
+
       setSaving(false);
+
     }
   }
 
-  // Update application status
+
+  // Change status
 
   async function changeStatus(
     item: Application,
     next: Stage
   ) {
+
     try {
-      await request("/api/applications/" + item.id, {
-        method: "PUT",
 
-        headers: {
-          "Content-Type": "application/json",
-        },
+      await request(
+        "/api/applications/" + item.id,
+        {
+          method: "PUT",
 
-        body: JSON.stringify({
-          ...item,
-          status: next,
-        }),
-      });
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            ...item,
+            status: next,
+          }),
+        }
+      );
 
       setNotice("Application status updated.");
 
       setRefresh((n) => n + 1);
+
     } catch (error) {
+
       setError((error as Error).message);
+
     }
   }
 
-  // View application history
+
+  // View history
 
   async function viewHistory(item: Application) {
+
     try {
+
       const entries = await request<History[]>(
         "/api/applications/" + item.id + "/history"
       );
 
       setTimeline({ item, entries });
+
     } catch (error) {
+
       setError((error as Error).message);
+
     }
   }
+
 
   // Delete application
 
   async function remove(id: number) {
+
     try {
+
       await request("/api/applications/" + id, {
         method: "DELETE",
       });
@@ -345,47 +783,55 @@ function App() {
       setNotice("Application removed.");
 
       setRefresh((n) => n + 1);
+
     } catch (error) {
+
       setError((error as Error).message);
+
       setDeleting(null);
+
     }
   }
 
-  // Update individual form fields
 
-  const update = <K extends keyof Entry>(
+  // Update individual fields
+
+  function update<K extends keyof Entry>(
     key: K,
     value: Entry[K]
-  ) => {
+  ) {
+
     setForm((previous) =>
       previous
-        ? {
-            ...previous,
-            [key]: value,
-          }
+        ? { ...previous, [key]: value }
         : previous
     );
-  };
+  }
+
 
   return (
+
     <div className="shell">
 
       {/* Header */}
 
       <header className="top">
+
         <div className="brand">
+
           <div className="mark">OT</div>
 
           <div>
             <strong>Opportunity Tracker</strong>
-
             <span>Personal application workspace</span>
           </div>
+
         </div>
 
         {/* Navigation */}
 
         <nav className="navigation">
+
           <button
             className={
               currentPage === "dashboard"
@@ -407,6 +853,18 @@ function App() {
           >
             Application Files
           </button>
+
+          <button
+            className={
+              currentPage === "calendar"
+                ? "button primary"
+                : "button secondary"
+            }
+            onClick={() => setCurrentPage("calendar")}
+          >
+            Interview Calendar
+          </button>
+
         </nav>
 
         <a
@@ -415,24 +873,29 @@ function App() {
         >
           Export CSV
         </a>
+
       </header>
 
-      {/* Application Files Page */}
+
+      {/* Page Navigation */}
 
       {currentPage === "files" ? (
+
         <DetailsPage />
+
+      ) : currentPage === "calendar" ? (
+
+        <CalendarPage />
+
       ) : (
 
-        /* Dashboard Page */
-
         <main>
+
           <div className="intro">
+
             <div>
               <h1>Applications</h1>
-
-              <p>
-                Track opportunities and see where you stand.
-              </p>
+              <p>Track opportunities and see where you stand.</p>
             </div>
 
             <button
@@ -441,12 +904,15 @@ function App() {
             >
               + Add application
             </button>
+
           </div>
 
-          {/* Error message */}
+
+          {/* Error and success messages */}
 
           {error && (
             <div className="alert" role="alert">
+
               {error}
 
               <button
@@ -454,13 +920,13 @@ function App() {
               >
                 Retry
               </button>
+
             </div>
           )}
 
-          {/* Success message */}
-
           {notice && (
             <div className="notice" role="status">
+
               {notice}
 
               <button
@@ -469,156 +935,185 @@ function App() {
               >
                 ×
               </button>
+
             </div>
           )}
 
-          {/* Dashboard metrics */}
+
+          {/* Dashboard Metrics */}
 
           <div className="metrics">
+
             {[
               ["Total opportunities", summary?.total],
-
               ["Active applications", summary?.active],
-
               ["Interviews", summary?.by_status.Interview],
-
               ["Offers", summary?.by_status.Offer],
+
             ].map(([label, number]) => (
+
               <div className="metric" key={label}>
+
                 <span>{label}</span>
 
                 <strong>{number ?? "—"}</strong>
+
               </div>
+
             ))}
+
           </div>
+
 
           {/* Charts */}
 
           <div className="insights">
 
-            {/* Application Pipeline */}
-
             <section className="panel">
+
               <h2>Application pipeline</h2>
 
               <div className="stage-chart">
+
                 {STAGES.map((stage) => (
+
                   <button
                     className="stage-row"
                     key={stage}
+                    aria-pressed={status === stage}
                     onClick={() =>
                       setStatus(
                         status === stage ? "" : stage
                       )
                     }
-                    aria-pressed={status === stage}
                   >
+
                     <span>{stage}</span>
 
                     <span className="bar-track">
+
                       <span
                         className="bar"
                         style={{
                           width:
-                            ((summary?.by_status[stage] ??
-                              0) /
+                            ((summary?.by_status[stage] ?? 0) /
                               Math.max(summary?.total ?? 0, 1)) *
-                              100 +
-                            "%",
+                              100 + "%",
 
                           background: colors[stage],
                         }}
                       />
+
                     </span>
 
                     <strong>
                       {summary?.by_status[stage] ?? 0}
                     </strong>
+
                   </button>
+
                 ))}
+
               </div>
+
             </section>
+
 
             {/* Top States */}
 
             <section className="panel">
+
               <h2>Top states</h2>
 
               <div className="states">
-                {summary?.by_state
-                  .slice(0, 6)
-                  .map((item) => (
-                    <button
-                      className="state-row"
-                      key={item.state}
-                      onClick={() =>
-                        setState(
-                          state === item.state
-                            ? ""
-                            : item.state
-                        )
-                      }
-                      aria-pressed={state === item.state}
-                    >
-                      <span className="state-code">
-                        {item.state}
-                      </span>
 
-                      <span className="bar-track">
-                        <span
-                          className="bar"
-                          style={{
-                            width:
-                              (item.count /
-                                Math.max(summary.total, 1)) *
-                                100 +
-                              "%",
-                          }}
-                        />
-                      </span>
+                {summary?.by_state.slice(0, 6).map((item) => (
 
-                      <strong>{item.count}</strong>
-                    </button>
-                  ))}
+                  <button
+                    className="state-row"
+                    key={item.state}
+                    aria-pressed={state === item.state}
+                    onClick={() =>
+                      setState(
+                        state === item.state ? "" : item.state
+                      )
+                    }
+                  >
+
+                    <span className="state-code">
+                      {item.state}
+                    </span>
+
+                    <span className="bar-track">
+
+                      <span
+                        className="bar"
+                        style={{
+                          width:
+                            (item.count /
+                              Math.max(summary.total, 1)) *
+                              100 + "%",
+                        }}
+                      />
+
+                    </span>
+
+                    <strong>{item.count}</strong>
+
+                  </button>
+
+                ))}
 
                 {summary?.by_state.length === 0 && (
                   <p>No applications yet.</p>
                 )}
+
               </div>
+
             </section>
+
           </div>
+
 
           {/* Applications Table */}
 
           <section className="panel table-panel">
 
             <div className="table-head">
+
               <div>
+
                 <h2>All opportunities</h2>
 
                 <span className="sub">
                   {sorted.length} matching records
                 </span>
+
               </div>
 
               <button
                 className="text-button"
                 onClick={() => {
+
                   setSearch("");
                   setStatus("");
                   setState("");
                   setSort("recent");
+
                 }}
               >
                 Clear filters
               </button>
+
             </div>
 
-            {/* Search and Filters */}
+
+            {/* Search Filters */}
 
             <div className="filters">
 
               <label className="search">
+
                 <span>Search</span>
 
                 <input
@@ -628,9 +1123,11 @@ function App() {
                     setSearch(e.target.value)
                   }
                 />
+
               </label>
 
               <label>
+
                 <span>Status</span>
 
                 <select
@@ -639,57 +1136,74 @@ function App() {
                     setStatus(e.target.value as Stage | "")
                   }
                 >
+
                   <option value="">All statuses</option>
 
                   {STAGES.map((stage) => (
                     <option key={stage}>{stage}</option>
                   ))}
+
                 </select>
+
               </label>
 
               <label>
+
                 <span>State</span>
 
                 <select
                   value={state}
                   onChange={(e) => setState(e.target.value)}
                 >
+
                   <option value="">All states</option>
 
                   {STATES.map((item) => (
                     <option key={item}>{item}</option>
                   ))}
+
                 </select>
+
               </label>
 
               <label>
+
                 <span>Sort by</span>
 
                 <select
                   value={sort}
                   onChange={(e) =>
-                    setSort(
-                      e.target.value as typeof sort
-                    )
+                    setSort(e.target.value as typeof sort)
                   }
                 >
-                  <option value="recent">Last updated</option>
 
-                  <option value="company">Company</option>
+                  <option value="recent">
+                    Last updated
+                  </option>
+
+                  <option value="company">
+                    Company
+                  </option>
 
                   <option value="date">
                     Application date
                   </option>
+
                 </select>
+
               </label>
+
             </div>
+
 
             {/* Table */}
 
             <div className="table-scroll">
+
               <table>
 
                 <thead>
+
                   <tr>
                     <th>Company / role</th>
                     <th>Location</th>
@@ -697,13 +1211,17 @@ function App() {
                     <th>Applied</th>
                     <th>Actions</th>
                   </tr>
+
                 </thead>
 
                 <tbody>
+
                   {shown.map((application) => (
+
                     <tr key={application.id}>
 
                       <td>
+
                         <strong>
                           {application.company}
                         </strong>
@@ -713,6 +1231,7 @@ function App() {
                         </div>
 
                         {application.job_url && (
+
                           <a
                             href={application.job_url}
                             target="_blank"
@@ -720,28 +1239,32 @@ function App() {
                           >
                             Job posting ↗
                           </a>
+
                         )}
+
                       </td>
 
                       <td>
+
                         {application.city
                           ? application.city + ", "
                           : ""}
 
                         {application.state}
+
                       </td>
 
                       <td>
+
                         <select
+                          className="stage-select"
                           aria-label={
                             "Status for " +
                             application.company + " " +
                             application.job_title
                           }
-                          className="stage-select"
                           style={{
-                            color:
-                              colors[application.status],
+                            color: colors[application.status],
                           }}
                           value={application.status}
                           onChange={(e) =>
@@ -751,12 +1274,13 @@ function App() {
                             )
                           }
                         >
+
                           {STAGES.map((stage) => (
-                            <option key={stage}>
-                              {stage}
-                            </option>
+                            <option key={stage}>{stage}</option>
                           ))}
+
                         </select>
+
                       </td>
 
                       <td>
@@ -766,61 +1290,74 @@ function App() {
                       <td className="actions">
 
                         <button
-                          onClick={() =>
-                            openForm(application)
-                          }
+                          onClick={() => openForm(application)}
                         >
                           Edit
                         </button>
 
                         <button
-                          onClick={() =>
-                            viewHistory(application)
-                          }
+                          onClick={() => setCurrentPage("files")}
+                        >
+                          Files
+                        </button>
+
+                        <button
+                          onClick={() => viewHistory(application)}
                         >
                           History
                         </button>
 
                         <button
                           className="delete"
-                          onClick={() =>
-                            setDeleting(application.id)
-                          }
+                          onClick={() => setDeleting(application.id)}
                         >
                           Delete
                         </button>
 
                       </td>
+
                     </tr>
+
                   ))}
 
                   {shown.length === 0 && (
+
                     <tr>
+
                       <td colSpan={5} className="empty">
+
                         {loading
                           ? "Loading applications..."
                           : "No matching opportunities. Add an application or change your filters."}
+
                       </td>
+
                     </tr>
+
                   )}
+
                 </tbody>
+
               </table>
+
             </div>
+
 
             {/* Pagination */}
 
             <div className="pagination">
+
               <span>
+
                 {sorted.length
                   ? (page - 1) * pageSize +
                     1 +
                     "–" +
-                    Math.min(
-                      page * pageSize,
-                      sorted.length
-                    )
-                  : "0"}{" "}
-                of {sorted.length}
+                    Math.min(page * pageSize, sorted.length)
+                  : "0"}
+
+                {" "}of {sorted.length}
+
               </span>
 
               <button
@@ -840,23 +1377,36 @@ function App() {
               >
                 Next
               </button>
+
             </div>
 
           </section>
+
         </main>
+
       )}
 
-      {/* Add / Edit Application Modal */}
+
+      {/* Application Form */}
 
       {form && (
+
         <div
           className="overlay"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !saving) {
+
+            if (
+              e.target === e.currentTarget &&
+              !saving
+            ) {
+
               setForm(null);
+
             }
+
           }}
         >
+
           <section
             className="dialog"
             role="dialog"
@@ -865,19 +1415,23 @@ function App() {
           >
 
             <div className="dialog-head">
+
               <h2 id="form-title">
+
                 {editing === null
                   ? "Add application"
                   : "Edit application"}
+
               </h2>
 
               <button
-                onClick={() => setForm(null)}
                 aria-label="Close"
+                onClick={() => setForm(null)}
                 disabled={saving}
               >
                 ×
               </button>
+
             </div>
 
             <form onSubmit={submit}>
@@ -889,6 +1443,7 @@ function App() {
               )}
 
               <label>
+
                 Company
 
                 <input
@@ -900,9 +1455,11 @@ function App() {
                     update("company", e.target.value)
                   }
                 />
+
               </label>
 
               <label>
+
                 Job title
 
                 <input
@@ -913,11 +1470,13 @@ function App() {
                     update("job_title", e.target.value)
                   }
                 />
+
               </label>
 
               <div className="form-grid">
 
                 <label>
+
                   City
 
                   <input
@@ -926,9 +1485,11 @@ function App() {
                       update("city", e.target.value)
                     }
                   />
+
                 </label>
 
                 <label>
+
                   State
 
                   <select
@@ -937,10 +1498,13 @@ function App() {
                       update("state", e.target.value)
                     }
                   >
+
                     {STATES.map((item) => (
                       <option key={item}>{item}</option>
                     ))}
+
                   </select>
+
                 </label>
 
               </div>
@@ -948,24 +1512,26 @@ function App() {
               <div className="form-grid">
 
                 <label>
+
                   Status
 
                   <select
                     value={form.status}
                     onChange={(e) =>
-                      update(
-                        "status",
-                        e.target.value as Stage
-                      )
+                      update("status", e.target.value as Stage)
                     }
                   >
+
                     {STAGES.map((stage) => (
                       <option key={stage}>{stage}</option>
                     ))}
+
                   </select>
+
                 </label>
 
                 <label>
+
                   Applied date
 
                   <input
@@ -978,11 +1544,13 @@ function App() {
                       )
                     }
                   />
+
                 </label>
 
               </div>
 
               <label>
+
                 Job URL
 
                 <input
@@ -993,9 +1561,11 @@ function App() {
                     update("job_url", e.target.value)
                   }
                 />
+
               </label>
 
               <label>
+
                 Notes
 
                 <textarea
@@ -1006,6 +1576,7 @@ function App() {
                     update("notes", e.target.value)
                   }
                 />
+
               </label>
 
               <div className="form-actions">
@@ -1013,31 +1584,39 @@ function App() {
                 <button
                   type="button"
                   className="button secondary"
-                  onClick={() => setForm(null)}
                   disabled={saving}
+                  onClick={() => setForm(null)}
                 >
                   Cancel
                 </button>
 
                 <button
-                  type="submit"
                   className="button primary"
+                  type="submit"
                   disabled={saving}
                 >
+
                   {saving
                     ? "Saving..."
                     : "Save application"}
+
                 </button>
 
               </div>
+
             </form>
+
           </section>
+
         </div>
+
       )}
 
-      {/* Application History Modal */}
+
+      {/* Status History Modal */}
 
       {timeline && (
+
         <div className="overlay">
 
           <section
@@ -1045,39 +1624,51 @@ function App() {
             role="dialog"
             aria-modal="true"
           >
+
             <div className="dialog-head">
 
               <h2>Status history</h2>
 
               <button
-                onClick={() => setTimeline(null)}
                 aria-label="Close"
+                onClick={() => setTimeline(null)}
               >
                 ×
               </button>
+
             </div>
 
             <p className="sub">
+
               {timeline.item.company} ·{" "}
               {timeline.item.job_title}
+
             </p>
 
             <ol className="history">
+
               {timeline.entries.map((history) => (
+
                 <li key={history.id}>
 
                   <strong>
+
                     {history.old_status
                       ? history.old_status + " → "
                       : ""}
 
                     {history.new_status}
+
                   </strong>
 
-                  <span>{history.changed_at} UTC</span>
+                  <span>
+                    {history.changed_at} UTC
+                  </span>
 
                 </li>
+
               ))}
+
             </ol>
 
             <button
@@ -1086,13 +1677,18 @@ function App() {
             >
               Close
             </button>
+
           </section>
+
         </div>
+
       )}
+
 
       {/* Delete Confirmation Modal */}
 
       {deleting !== null && (
+
         <div className="overlay">
 
           <section
@@ -1100,11 +1696,13 @@ function App() {
             role="dialog"
             aria-modal="true"
           >
+
             <h2>Delete this application?</h2>
 
             <p>
-              This also removes its status history, saved
-              details and resume. This action cannot be undone.
+              This also removes its status history,
+              saved details and resume.
+              This action cannot be undone.
             </p>
 
             <div className="form-actions">
@@ -1124,8 +1722,11 @@ function App() {
               </button>
 
             </div>
+
           </section>
+
         </div>
+
       )}
 
     </div>
