@@ -1110,3 +1110,229 @@ td strong {
     align-items: flex-start;
   }
 }
+
+/* Bulk Import Page */
+
+.import-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.import-panel {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.import-panel > .button {
+  justify-self: start;
+}
+
+.import-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.import-issues {
+  min-width: 480px;
+}
+
+.import-issues td {
+  overflow-wrap: anywhere;
+}
+
+
+/* Dark Mode */
+
+:root[data-theme="dark"] {
+
+  color-scheme: dark;
+
+  color: #e2e8f0;
+  background: #0f172a;
+
+  --surface: #1e293b;
+  --border: #334155;
+  --muted: #a5b4c7;
+  --primary: #176b65;
+}
+
+:root[data-theme="dark"] .top,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .metric,
+:root[data-theme="dark"] .dialog,
+:root[data-theme="dark"] .recruiter-card,
+:root[data-theme="dark"] .pro-calendar-panel {
+
+  background: var(--surface);
+  border-color: var(--border);
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+
+  background: #0f172a;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] label {
+
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] a,
+:root[data-theme="dark"] .text-button,
+:root[data-theme="dark"] .actions button {
+
+  color: #5eead4;
+}
+
+:root[data-theme="dark"] .actions .delete {
+
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .secondary,
+:root[data-theme="dark"] .pagination button,
+:root[data-theme="dark"] .pro-calendar-controls button {
+
+  background: #263449;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .secondary:hover,
+:root[data-theme="dark"] .pagination button:hover,
+:root[data-theme="dark"] .pro-calendar-controls button:hover {
+
+  background: #334155;
+}
+
+:root[data-theme="dark"] thead {
+
+  background: #172033;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] td,
+:root[data-theme="dark"] .pagination,
+:root[data-theme="dark"] .reminder-row,
+:root[data-theme="dark"] .pro-agenda-item {
+
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .bar-track {
+
+  background: #334155;
+}
+
+:root[data-theme="dark"] .stage-row:hover,
+:root[data-theme="dark"] .state-row:hover,
+:root[data-theme="dark"] .stage-row[aria-pressed="true"],
+:root[data-theme="dark"] .state-row[aria-pressed="true"] {
+
+  background: #263449;
+}
+
+
+/* Dark Calendar */
+
+:root[data-theme="dark"] .pro-calendar-grid {
+
+  background: #334155;
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .pro-weekday {
+
+  background: #172033;
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .pro-day {
+
+  background: #1e293b;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .pro-day-number {
+
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .pro-day.outside-month {
+
+  background: #162033;
+}
+
+:root[data-theme="dark"] .pro-day.outside-month .pro-day-number {
+
+  color: #8492a6;
+}
+
+:root[data-theme="dark"] .pro-day:hover {
+
+  background: #334155;
+}
+
+:root[data-theme="dark"] .pro-day.selected {
+
+  background: #164e49;
+  box-shadow: inset 0 0 0 2px #5eead4;
+}
+
+:root[data-theme="dark"] .pro-day.today .pro-day-number {
+
+  background: #176b65;
+  color: white;
+}
+
+
+/* Dark Text and File Panels */
+
+:root[data-theme="dark"] .recruiter-card strong {
+
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .recruiter-card p,
+:root[data-theme="dark"] .reminder-row p,
+:root[data-theme="dark"] .pro-agenda-item p,
+:root[data-theme="dark"] .pro-calendar-stats span {
+
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .saved-cv {
+
+  background: #164e49;
+}
+
+:root[data-theme="dark"] .notice {
+
+  background: #164e49;
+  color: #99f6e4;
+}
+
+:root[data-theme="dark"] .alert {
+
+  background: #451a25;
+  color: #fecaca;
+}
+
+@media (max-width: 600px) {
+
+  .import-page {
+    padding: 16px 12px;
+  }
+
+  .import-stats {
+    grid-template-columns: 1fr;
+  }
+}
