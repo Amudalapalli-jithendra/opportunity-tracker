@@ -19,12 +19,12 @@ from application_files import create_files_router
 from productivity import prevent_duplicate, create_calendar_router
 from recruiters import create_recruiters_router
 from bulk_import import create_import_router
+from analytics import create_analytics_router
 
 
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
 DEFAULT_DB = ROOT / "database" / "tracker.db"
 
 STATUS = Literal[
@@ -643,6 +643,9 @@ def create_app(db_path: Path | None = None):
         )
     )
 
+    api.include_router(
+        create_analytics_router(connection)
+    )
     return api
 
 
