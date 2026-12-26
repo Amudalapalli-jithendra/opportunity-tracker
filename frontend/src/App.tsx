@@ -10,6 +10,7 @@ import RecruitersPage, {
   UpcomingReminders,
 } from "./RecruitersPage";
 import ImportPage from "./ImportPage";
+import AnalyticsPage from "./AnalyticsPage";
 
 
 // Types and Constants
@@ -31,7 +32,9 @@ type Page =
   | "files"
   | "calendar"
   | "recruiters"
-  | "import";
+  | "import"
+  | "analytics";
+  
 
 const STATES =
   "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" ");
@@ -919,6 +922,8 @@ function App() {
 
     { key: "import", label: "Import" },
 
+    { key: "analytics", label: "Analytics" },
+
   ];
 
 
@@ -1017,6 +1022,8 @@ function App() {
           onImported={() => setRefresh(n => n + 1)}
         />
 
+      ) : currentPage === "analytics" ? (
+        <AnalyticsPage />
       ) : (
 
         <main>
