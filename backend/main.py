@@ -20,6 +20,7 @@ from productivity import prevent_duplicate, create_calendar_router
 from recruiters import create_recruiters_router
 from bulk_import import create_import_router
 from analytics import create_analytics_router
+from resume_match import create_resume_match_router
 
 
 
@@ -646,6 +647,13 @@ def create_app(db_path: Path | None = None):
     api.include_router(
         create_analytics_router(connection)
     )
+
+
+
+    api.include_router(
+        create_resume_match_router(connection, get_one)
+    )
+    
     return api
 
 
