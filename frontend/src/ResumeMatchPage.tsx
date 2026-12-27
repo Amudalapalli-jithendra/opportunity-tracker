@@ -10,6 +10,7 @@ type Application = {
   job_title: string;
 };
 
+
 type MatchResult = {
   score: number | null;
   matched: string[];
