@@ -9,8 +9,10 @@ import DetailsPage from "../DetailsPage";
 import RecruitersPage, {
   UpcomingReminders,
 } from "./RecruitersPage";
+
 import ImportPage from "./ImportPage";
 import AnalyticsPage from "./AnalyticsPage";
+import ResumeMatchPage from "./ResumeMatchPage";
 
 
 // Types and Constants
@@ -33,11 +35,11 @@ type Page =
   | "calendar"
   | "recruiters"
   | "import"
-  | "analytics";
-  
+  | "analytics"
+  | "resume-match";
 
 const STATES =
-  "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" ");
+  "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NM NE NV NH NJ NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" ");
 
 type Entry = {
   company: string;
@@ -50,7 +52,7 @@ type Entry = {
   notes: string;
 };
 
-type Application = Entry & {
+export type Application = Entry & {
   id: number;
   updated_at: string;
 };
@@ -143,11 +145,36 @@ function dateKey(date: Date) {
 }
 
 
+// Page Navigation
+
+function getPageFromHash(): Page {
+
+  const page = window.location.hash
+    .slice(1)
+    .split("/")[0];
+
+  const validPages: Page[] = [
+    "dashboard",
+    "files",
+    "calendar",
+    "recruiters",
+    "import",
+    "analytics",
+    "resume-match",
+  ];
+
+  return validPages.includes(page as Page)
+    ? (page as Page)
+    : "dashboard";
+}
+
+
 // Professional Calendar Page
 
 function CalendarPage() {
 
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [events, setEvents] =
+    useState<CalendarEvent[]>([]);
 
   const [month, setMonth] = useState(
     () =>
@@ -171,19 +198,17 @@ function CalendarPage() {
       { signal: controller.signal }
     )
       .then(setEvents)
-      .catch((error) => {
 
+      .catch((error) => {
         if (error.name !== "AbortError") {
           setError(error.message);
         }
-
       })
-      .finally(() => {
 
+      .finally(() => {
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-
       });
 
     return () => controller.abort();
@@ -193,7 +218,6 @@ function CalendarPage() {
   const today = dateKey(new Date());
 
   const year = month.getFullYear();
-
   const monthNumber = month.getMonth();
 
   const firstDay = new Date(
@@ -277,9 +301,11 @@ function CalendarPage() {
           <span>Interviews this month</span>
 
           <h1>
-            {monthEvents.filter(
-              event => event.type === "Interview"
-            ).length}
+            {
+              monthEvents.filter(
+                event => event.type === "Interview"
+              ).length
+            }
           </h1>
 
         </div>
@@ -289,9 +315,11 @@ function CalendarPage() {
           <span>Follow-ups this month</span>
 
           <h1>
-            {monthEvents.filter(
-              event => event.type === "Follow-up"
-            ).length}
+            {
+              monthEvents.filter(
+                event => event.type === "Follow-up"
+              ).length
+            }
           </h1>
 
         </div>
@@ -303,12 +331,10 @@ function CalendarPage() {
         <div className="pro-calendar-header">
 
           <h2>
-
             {month.toLocaleDateString("en-US", {
               month: "long",
               year: "numeric",
             })}
-
           </h2>
 
           <div className="pro-calendar-controls">
@@ -334,7 +360,6 @@ function CalendarPage() {
                 );
 
                 setSelected(dateKey(now));
-
               }}
             >
               Today
@@ -354,13 +379,8 @@ function CalendarPage() {
         <div className="pro-calendar-grid">
 
           {[
-            "Sun",
-            "Mon",
-            "Tue",
-            "Wed",
-            "Thu",
-            "Fri",
-            "Sat",
+            "Sun", "Mon", "Tue", "Wed",
+            "Thu", "Fri", "Sat",
           ].map(day => (
 
             <div
@@ -420,7 +440,9 @@ function CalendarPage() {
                           : "pro-event followup-event"
                       }
                     >
+
                       {event.company}
+
                     </span>
 
                   ))}
@@ -438,6 +460,7 @@ function CalendarPage() {
               </button>
 
             );
+
           })}
 
         </div>
@@ -463,9 +486,7 @@ function CalendarPage() {
         <div className="pro-calendar-header">
 
           <h2>
-            {selected
-              ? selected
-              : "Monthly Schedule"}
+            {selected ? selected : "Monthly Schedule"}
           </h2>
 
           {selected && (
@@ -539,6 +560,7 @@ function CalendarPage() {
       </section>
 
     </main>
+
   );
 }
 
@@ -548,7 +570,32 @@ function CalendarPage() {
 function App() {
 
   const [currentPage, setCurrentPage] =
-    useState<Page>("dashboard");
+    useState<Page>(getPageFromHash);
+
+  useEffect(() => {
+
+    const syncPage = () =>
+      setCurrentPage(getPageFromHash());
+
+    window.addEventListener(
+      "hashchange",
+      syncPage
+    );
+
+    return () =>
+      window.removeEventListener(
+        "hashchange",
+        syncPage
+      );
+
+  }, []);
+
+  function navigatePage(page: Page) {
+
+    setCurrentPage(page);
+
+    window.location.hash = page;
+  }
 
 
   // Dark Mode
@@ -572,7 +619,8 @@ function App() {
 
   // Application States
 
-  const [items, setItems] = useState<Application[]>([]);
+  const [items, setItems] =
+    useState<Application[]>([]);
 
   const [summary, setSummary] =
     useState<Summary | null>(null);
@@ -593,7 +641,8 @@ function App() {
 
   const [error, setError] = useState("");
 
-  const [form, setForm] = useState<Entry | null>(null);
+  const [form, setForm] =
+    useState<Entry | null>(null);
 
   const [editing, setEditing] =
     useState<number | null>(null);
@@ -654,6 +703,7 @@ function App() {
         ),
 
       ])
+
         .then(([applications, summaryData]) => {
 
           setItems(applications);
@@ -661,6 +711,7 @@ function App() {
           setError("");
 
         })
+
         .catch((error: Error) => {
 
           if (error.name !== "AbortError") {
@@ -668,6 +719,7 @@ function App() {
           }
 
         })
+
         .finally(() => {
 
           if (!abort.signal.aborted) {
@@ -681,7 +733,6 @@ function App() {
     return () => {
 
       window.clearTimeout(timer);
-
       abort.abort();
 
     };
@@ -727,6 +778,12 @@ function App() {
     1,
     Math.ceil(sorted.length / pageSize)
   );
+
+  useEffect(() => {
+
+    setPage(previous => Math.min(previous, pages));
+
+  }, [pages]);
 
   const shown = sorted.slice(
     (page - 1) * pageSize,
@@ -787,7 +844,6 @@ function App() {
       );
 
       setForm(null);
-
       setRefresh(n => n + 1);
 
     } catch (error) {
@@ -847,7 +903,9 @@ function App() {
     try {
 
       const entries = await request<History[]>(
-        "/api/applications/" + item.id + "/history"
+        "/api/applications/" +
+        item.id +
+        "/history"
       );
 
       setTimeline({ item, entries });
@@ -868,7 +926,6 @@ function App() {
 
       await request(
         "/api/applications/" + id,
-
         { method: "DELETE" }
       );
 
@@ -896,12 +953,11 @@ function App() {
   ) {
 
     setForm(previous =>
-
       previous
         ? { ...previous, [key]: value }
         : previous
-
     );
+
   }
 
 
@@ -923,6 +979,8 @@ function App() {
     { key: "import", label: "Import" },
 
     { key: "analytics", label: "Analytics" },
+
+    { key: "resume-match", label: "Resume Match" },
 
   ];
 
@@ -958,14 +1016,24 @@ function App() {
 
             <button
               key={item.key}
+
               className={
                 currentPage === item.key
                   ? "button primary"
                   : "button secondary"
               }
-              onClick={() => setCurrentPage(item.key)}
+
+              aria-current={
+                currentPage === item.key
+                  ? "page"
+                  : undefined
+              }
+
+              onClick={() => navigatePage(item.key)}
             >
+
               {item.label}
+
             </button>
 
           ))}
@@ -977,7 +1045,9 @@ function App() {
 
         <button
           className="button secondary"
+
           aria-pressed={darkMode}
+
           onClick={() =>
             setDarkMode(previous => !previous)
           }
@@ -996,7 +1066,9 @@ function App() {
           className="button secondary"
           href="/api/export"
         >
+
           Export CSV
+
         </a>
 
       </header>
@@ -1023,7 +1095,13 @@ function App() {
         />
 
       ) : currentPage === "analytics" ? (
+
         <AnalyticsPage />
+
+      ) : currentPage === "resume-match" ? (
+
+        <ResumeMatchPage />
+
       ) : (
 
         <main>
@@ -1044,7 +1122,9 @@ function App() {
               className="button primary"
               onClick={() => openForm()}
             >
+
               + Add application
+
             </button>
 
           </div>
@@ -1061,7 +1141,9 @@ function App() {
               <button
                 onClick={() => setRefresh(n => n + 1)}
               >
+
                 Retry
+
               </button>
 
             </div>
@@ -1078,7 +1160,9 @@ function App() {
                 aria-label="Dismiss notice"
                 onClick={() => setNotice("")}
               >
+
                 ×
+
               </button>
 
             </div>
@@ -1095,7 +1179,6 @@ function App() {
               ["Active applications", summary?.active],
               ["Interviews", summary?.by_status.Interview],
               ["Offers", summary?.by_status.Offer],
-
             ].map(([label, number]) => (
 
               <div className="metric" key={label}>
@@ -1116,7 +1199,7 @@ function App() {
           <UpcomingReminders
             refresh={refresh}
             onOpenCalendar={() =>
-              setCurrentPage("calendar")
+              navigatePage("calendar")
             }
           />
 
@@ -1136,7 +1219,9 @@ function App() {
                   <button
                     className="stage-row"
                     key={stage}
+
                     aria-pressed={status === stage}
+
                     onClick={() =>
                       setStatus(
                         status === stage ? "" : stage
@@ -1150,22 +1235,23 @@ function App() {
 
                       <span
                         className="bar"
-                        style={{
 
+                        style={{
                           width:
                             ((summary?.by_status[stage] ?? 0) /
                               Math.max(summary?.total ?? 0, 1)) *
                               100 + "%",
 
                           background: colors[stage],
-
                         }}
                       />
 
                     </span>
 
                     <strong>
+
                       {summary?.by_status[stage] ?? 0}
+
                     </strong>
 
                   </button>
@@ -1190,7 +1276,9 @@ function App() {
                   <button
                     className="state-row"
                     key={item.state}
+
                     aria-pressed={state === item.state}
+
                     onClick={() =>
                       setState(
                         state === item.state ? "" : item.state
@@ -1199,13 +1287,16 @@ function App() {
                   >
 
                     <span className="state-code">
+
                       {item.state}
+
                     </span>
 
                     <span className="bar-track">
 
                       <span
                         className="bar"
+
                         style={{
                           width:
                             (item.count /
@@ -1246,13 +1337,16 @@ function App() {
                 <h2>All opportunities</h2>
 
                 <span className="sub">
+
                   {sorted.length} matching records
+
                 </span>
 
               </div>
 
               <button
                 className="text-button"
+
                 onClick={() => {
 
                   setSearch("");
@@ -1262,7 +1356,9 @@ function App() {
 
                 }}
               >
+
                 Clear filters
+
               </button>
 
             </div>
@@ -1278,7 +1374,9 @@ function App() {
 
                 <input
                   placeholder="Company, role or city"
+
                   value={search}
+
                   onChange={e => setSearch(e.target.value)}
                 />
 
@@ -1290,6 +1388,7 @@ function App() {
 
                 <select
                   value={status}
+
                   onChange={e =>
                     setStatus(e.target.value as Stage | "")
                   }
@@ -1298,7 +1397,9 @@ function App() {
                   <option value="">All statuses</option>
 
                   {STAGES.map(stage => (
+
                     <option key={stage}>{stage}</option>
+
                   ))}
 
                 </select>
@@ -1311,13 +1412,16 @@ function App() {
 
                 <select
                   value={state}
+
                   onChange={e => setState(e.target.value)}
                 >
 
                   <option value="">All states</option>
 
                   {STATES.map(item => (
+
                     <option key={item}>{item}</option>
+
                   ))}
 
                 </select>
@@ -1330,6 +1434,7 @@ function App() {
 
                 <select
                   value={sort}
+
                   onChange={e =>
                     setSort(e.target.value as typeof sort)
                   }
@@ -1363,11 +1468,17 @@ function App() {
                 <thead>
 
                   <tr>
+
                     <th>Company / role</th>
+
                     <th>Location</th>
+
                     <th>Status</th>
+
                     <th>Applied</th>
+
                     <th>Actions</th>
+
                   </tr>
 
                 </thead>
@@ -1381,21 +1492,29 @@ function App() {
                       <td>
 
                         <strong>
+
                           {application.company}
+
                         </strong>
 
                         <div className="sub">
+
                           {application.job_title}
+
                         </div>
 
                         {application.job_url && (
 
                           <a
                             href={application.job_url}
+
                             target="_blank"
+
                             rel="noreferrer"
                           >
+
                             Job posting ↗
+
                           </a>
 
                         )}
@@ -1416,16 +1535,20 @@ function App() {
 
                         <select
                           className="stage-select"
+
                           aria-label={
                             "Status for " +
                             application.company +
                             " " +
                             application.job_title
                           }
+
                           style={{
                             color: colors[application.status],
                           }}
+
                           value={application.status}
+
                           onChange={e =>
                             changeStatus(
                               application,
@@ -1437,7 +1560,9 @@ function App() {
                           {STAGES.map(stage => (
 
                             <option key={stage}>
+
                               {stage}
+
                             </option>
 
                           ))}
@@ -1447,7 +1572,9 @@ function App() {
                       </td>
 
                       <td>
+
                         {application.applied_date || "—"}
+
                       </td>
 
                       <td className="actions">
@@ -1455,26 +1582,37 @@ function App() {
                         <button
                           onClick={() => openForm(application)}
                         >
+
                           Edit
+
                         </button>
 
                         <button
-                          onClick={() => setCurrentPage("files")}
+                          onClick={() => navigatePage("files")}
                         >
+
                           Files
+
                         </button>
 
                         <button
                           onClick={() => viewHistory(application)}
                         >
+
                           History
+
                         </button>
 
                         <button
                           className="delete"
-                          onClick={() => setDeleting(application.id)}
+
+                          onClick={() =>
+                            setDeleting(application.id)
+                          }
                         >
+
                           Delete
+
                         </button>
 
                       </td>
@@ -1516,7 +1654,10 @@ function App() {
                   ? (page - 1) * pageSize +
                     1 +
                     "–" +
-                    Math.min(page * pageSize, sorted.length)
+                    Math.min(
+                      page * pageSize,
+                      sorted.length
+                    )
                   : "0"}
 
                 {" "}of {sorted.length}
@@ -1525,20 +1666,28 @@ function App() {
 
               <button
                 disabled={page === 1}
+
                 onClick={() => setPage(n => n - 1)}
               >
+
                 Previous
+
               </button>
 
               <span>
+
                 {page} / {pages}
+
               </span>
 
               <button
                 disabled={page >= pages}
+
                 onClick={() => setPage(n => n + 1)}
               >
+
                 Next
+
               </button>
 
             </div>
@@ -1556,10 +1705,16 @@ function App() {
 
         <div
           className="overlay"
+
           onMouseDown={e => {
 
-            if (e.target === e.currentTarget && !saving) {
+            if (
+              e.target === e.currentTarget &&
+              !saving
+            ) {
+
               setForm(null);
+
             }
 
           }}
@@ -1567,8 +1722,11 @@ function App() {
 
           <section
             className="dialog"
+
             role="dialog"
+
             aria-modal="true"
+
             aria-labelledby="form-title"
           >
 
@@ -1584,10 +1742,14 @@ function App() {
 
               <button
                 aria-label="Close"
+
                 disabled={saving}
+
                 onClick={() => setForm(null)}
               >
+
                 ×
+
               </button>
 
             </div>
@@ -1597,7 +1759,9 @@ function App() {
               {formError && (
 
                 <div className="alert" role="alert">
+
                   {formError}
+
                 </div>
 
               )}
@@ -1608,9 +1772,13 @@ function App() {
 
                 <input
                   required
+
                   autoFocus
+
                   maxLength={120}
+
                   value={form.company}
+
                   onChange={e =>
                     update("company", e.target.value)
                   }
@@ -1624,8 +1792,11 @@ function App() {
 
                 <input
                   required
+
                   maxLength={160}
+
                   value={form.job_title}
+
                   onChange={e =>
                     update("job_title", e.target.value)
                   }
@@ -1641,6 +1812,7 @@ function App() {
 
                   <input
                     value={form.city}
+
                     onChange={e =>
                       update("city", e.target.value)
                     }
@@ -1654,13 +1826,16 @@ function App() {
 
                   <select
                     value={form.state}
+
                     onChange={e =>
                       update("state", e.target.value)
                     }
                   >
 
                     {STATES.map(item => (
+
                       <option key={item}>{item}</option>
+
                     ))}
 
                   </select>
@@ -1677,6 +1852,7 @@ function App() {
 
                   <select
                     value={form.status}
+
                     onChange={e =>
                       update(
                         "status",
@@ -1686,7 +1862,9 @@ function App() {
                   >
 
                     {STAGES.map(stage => (
+
                       <option key={stage}>{stage}</option>
+
                     ))}
 
                   </select>
@@ -1699,7 +1877,9 @@ function App() {
 
                   <input
                     type="date"
+
                     value={form.applied_date || ""}
+
                     onChange={e =>
                       update(
                         "applied_date",
@@ -1718,8 +1898,11 @@ function App() {
 
                 <input
                   type="url"
+
                   placeholder="https://..."
+
                   value={form.job_url}
+
                   onChange={e =>
                     update("job_url", e.target.value)
                   }
@@ -1733,8 +1916,11 @@ function App() {
 
                 <textarea
                   rows={3}
+
                   maxLength={3000}
+
                   value={form.notes}
+
                   onChange={e =>
                     update("notes", e.target.value)
                   }
@@ -1746,21 +1932,30 @@ function App() {
 
                 <button
                   type="button"
+
                   className="button secondary"
+
                   disabled={saving}
+
                   onClick={() => setForm(null)}
                 >
+
                   Cancel
+
                 </button>
 
                 <button
                   type="submit"
+
                   className="button primary"
+
                   disabled={saving}
                 >
+
                   {saving
                     ? "Saving..."
                     : "Save application"}
+
                 </button>
 
               </div>
@@ -1782,7 +1977,9 @@ function App() {
 
           <section
             className="dialog"
+
             role="dialog"
+
             aria-modal="true"
           >
 
@@ -1792,9 +1989,12 @@ function App() {
 
               <button
                 aria-label="Close"
+
                 onClick={() => setTimeline(null)}
               >
+
                 ×
+
               </button>
 
             </div>
@@ -1802,6 +2002,7 @@ function App() {
             <p className="sub">
 
               {timeline.item.company} ·{" "}
+
               {timeline.item.job_title}
 
             </p>
@@ -1832,9 +2033,12 @@ function App() {
 
             <button
               className="button secondary"
+
               onClick={() => setTimeline(null)}
             >
+
               Close
+
             </button>
 
           </section>
@@ -1852,7 +2056,9 @@ function App() {
 
           <section
             className="dialog small"
+
             role="dialog"
+
             aria-modal="true"
           >
 
@@ -1870,16 +2076,22 @@ function App() {
 
               <button
                 className="button secondary"
+
                 onClick={() => setDeleting(null)}
               >
+
                 Cancel
+
               </button>
 
               <button
                 className="button danger"
+
                 onClick={() => remove(deleting)}
               >
+
                 Delete
+
               </button>
 
             </div>
@@ -1891,6 +2103,7 @@ function App() {
       )}
 
     </div>
+
   );
 }
 
