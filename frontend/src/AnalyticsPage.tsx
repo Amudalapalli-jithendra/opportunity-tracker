@@ -5,6 +5,7 @@ type Point = {
   count: number;
 };
 
+
 type Analytics = {
   total: number;
   submitted: number;
