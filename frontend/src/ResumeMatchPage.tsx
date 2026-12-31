@@ -11,6 +11,8 @@ type Application = {
 };
 
 
+
+
 type MatchResult = {
   score: number | null;
   matched: string[];
